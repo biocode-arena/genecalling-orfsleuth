@@ -22,16 +22,12 @@ Rank 11 of 20 in the genecalling Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How OrfSleuth works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-FASTA contigs become codon and dicodon arrays on both strands.
-Long ORFs initialize smoothed dicodon log-odds tables against background counts from all reading frames.
-A probe of codon density and downstream coding signal can remove TGA, TAG or both from the stop set; inputs below 25 kb retain standard stops.
-By default, up to three refinement rounds fit at most three coding components, start-codon weights and a 24-base upstream model.
-Prefix sums score candidate starts using the best component, start signals and length penalties.
-A dynamic program chains candidates with overlap penalties.
-The final scheduled round can add weaker candidates in gaps, with looser settings for small inputs.
-Candidates lacking a terminal stop can influence selection but are excluded from GFF3 output.
-Stop-terminated candidates whose 5′ end runs off a contig edge can be written without a partial flag.
-Errors or output without CDS rows trigger a separate fallback that selects long ORFs under the standard stop set.
+- Initializes smoothed dicodon log-odds tables from long ORFs using background counts from all reading frames
+- Can remove TGA, TAG or both from the stop set using codon density and downstream coding signal for inputs ≥25 kb
+- Fits up to three coding components, start-codon weights and a 24-base upstream model in up to three rounds by default
+- Chains candidates by dynamic programming with overlap penalties
+- Excludes candidates without terminal stops from GFF3 output, though they can influence selection
+- Falls back to long ORFs under standard stops on errors or output without CDS rows
 
 ## Design compared with established tools
 

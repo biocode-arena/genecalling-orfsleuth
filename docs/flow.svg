@@ -56,7 +56,7 @@
 <text x="28" y="607.96" font-size="11" fill="#56657a" font-weight="600">Coding model</text>
 <text x="28" y="630.04" font-size="14" fill="#202c3a" font-weight="600">Score coding sequences</text>
 <text x="28" y="650.32" font-size="12" fill="#56657a">Sum smoothed dicodon log-odds minus 0.03 per valid pair; choose the</text>
-<text x="28" y="665.32" font-size="12" fill="#56657a">best sum plus log component weight.</text>
+<text x="28" y="665.32" font-size="12" fill="#56657a">best sum plus log model weight.</text>
 </g>
 <g data-stage="start_types">
 <rect x="16" y="701" width="216" height="104" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
@@ -100,8 +100,8 @@
 <rect x="28" y="1188" width="8" height="8" transform="rotate(45 32 1192)" fill="#D55E00"/>
 <text x="40" y="1195.96" font-size="11" fill="#56657a" font-weight="600">Gene selection · If third refit done</text>
 <text x="28" y="1218.04" font-size="14" fill="#202c3a" font-weight="600">Fill uncovered gaps</text>
-<text x="28" y="1238.32" font-size="12" fill="#56657a">Greedy fill: score &gt;−20, free ≥150 nt/45 % of gap (small: −30, 120 nt,</text>
-<text x="28" y="1253.32" font-size="12" fill="#56657a">30 %); overlap ≤90 nt/35 %.</text>
+<text x="28" y="1238.32" font-size="12" fill="#56657a">Greedy: score &gt;−20; free ≥150 nt and 45 % of gap (small: −30,</text>
+<text x="28" y="1253.32" font-size="12" fill="#56657a">120 nt, 30 %); overlap ≤90 nt and 35 % of ORF.</text>
 </g>
 <g data-stage="emit">
 <rect x="16" y="1289" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>

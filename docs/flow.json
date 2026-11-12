@@ -273,7 +273,7 @@
     {
       "id": "coding",
       "title": "Score coding sequences",
-      "detail": "Sum smoothed dicodon log-odds minus 0.03 per valid pair; choose the best sum plus log component weight.",
+      "detail": "Sum smoothed dicodon log-odds minus 0.03 per valid pair; choose the best sum plus log model weight.",
       "methods": [
         "coding_model/word_statistics/in_frame_word_log_odds"
       ],
@@ -592,7 +592,7 @@
     {
       "id": "gaps",
       "title": "Fill uncovered gaps",
-      "detail": "Greedy fill: score >−20, free ≥150 nt/45 % of gap (small: −30, 120 nt, 30 %); overlap ≤90 nt/35 %.",
+      "detail": "Greedy: score >−20; free ≥150 nt and 45 % of gap (small: −30, 120 nt, 30 %); overlap ≤90 nt and 35 % of ORF.",
       "methods": [
         "gene_selection/local_selection/greedy_overlap_resolution"
       ],
