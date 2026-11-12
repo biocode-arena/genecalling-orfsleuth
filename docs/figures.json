@@ -1,0 +1,27 @@
+{
+  "flow_has_accent_key": true,
+  "flow_stage_count": 13,
+  "flow_stage_titles": [
+    "Read sequence backgrounds",
+    "Infer stop codons",
+    "Seed the coding model",
+    "Enumerate candidate genes",
+    "Score coding sequences",
+    "Weight start codons",
+    "Score upstream motifs",
+    "Adjust length and pick starts",
+    "Select a gene chain",
+    "Refit coding and start models",
+    "Fill uncovered gaps",
+    "Filter and write genes",
+    "Call fallback genes"
+  ],
+  "tool": "OrfSleuth",
+  "category": "genecalling",
+  "ontology_task": "genecalling",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 32,
+  "tool_method_count": 10,
+  "ontology_outside_count": 1,
+  "ontology_alt": "OrfSleuth ranks 11 of 20 in genecalling (Combined 74.2, SOTA baseline 83.4). It uses 10 ontology methods; 1 is outside the reference library (1 published in field)."
+}

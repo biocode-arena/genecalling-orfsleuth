@@ -1,0 +1,818 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "OrfSleuth",
+  "category": "genecalling",
+  "source": {
+    "files": [
+      "genecaller.py",
+      "run.sh"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "dna",
+      "label": "Genomic DNA",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "stages": [
+    {
+      "id": "background",
+      "title": "Read sequence backgrounds",
+      "detail": "Read DNA; count base/codon/dicodon backgrounds. Start with TAA/TAG/TGA; small means ≤400 kb and ≤30 contigs.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "dna"
+      ],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            5,
+            5
+          ],
+          "snippet": "exec python3 -I \"$d/genecaller.py\" \"$1\" \"$2\" \"${3:-1}\""
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            70,
+            87
+          ],
+          "snippet": "with open(path, \"rb\") as fh:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            93,
+            103
+          ],
+          "snippet": "self.seq = (arr, np.ascontiguousarray(rc[::-1].astype(np.uint8)))"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            344,
+            359
+          ],
+          "snippet": "c6 += np.bincount(h, minlength=NHEX)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            894,
+            906
+          ],
+          "snippet": "p = 0.5 * (p + p[::-1])"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            918,
+            931
+          ],
+          "snippet": "c3b, c6b = background_counts(contigs)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            923,
+            928
+          ],
+          "snippet": "if total <= P.SMALL_MAX and len(contigs) <= 30:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            469,
+            471
+          ],
+          "snippet": "stops = [TAA, TAG, TGA]"
+        }
+      ]
+    },
+    {
+      "id": "stops",
+      "title": "Infer stop codons",
+      "detail": "Remove TGA/TAG at ≥12 hits, ≥8 windows and density × coding continuation ≥0.16; retain TAA.",
+      "methods": [],
+      "condition": "If input ≥25,000 nt",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            469,
+            476
+          ],
+          "snippet": "if sum(ct.n for ct in contigs) < 25000:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            472,
+            478
+          ],
+          "snippet": "model = bootstrap_model(contigs, make_stopmask(stops), c3b, c6b)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            476,
+            478
+          ],
+          "snippet": "perm = collect_long_orfs(contigs, make_stopmask([TAA]), 900)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            371,
+            381
+          ],
+          "snippet": "np.cumsum(np.where(bad, 0.0, np.diff(cum0[0])), out=cs[1:])"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            452,
+            464
+          ],
+          "snippet": "return {\"nx\": nx, \"ncod\": ncod, \"nw\": nw, \"dr\": dr, \"fa\": fa, \"ev\": dr * fa}"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            480,
+            489
+          ],
+          "snippet": "if st[\"nx\"] >= 12 and st[\"nw\"] >= 8 and st[\"ev\"] >= 0.16:"
+        }
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "title": "Seed the coding model",
+      "detail": "Fit long ORFs: ≥300 nt, or ≥240 if input <150 kb; retry at 150 if <20 ORFs. Allow ≤25 % occupied overlap.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            494,
+            507
+          ],
+          "snippet": "minlen = P.TRAIN_MINLEN if total >= 150000 else 240"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            498,
+            500
+          ],
+          "snippet": "orfs = collect_long_orfs(contigs, stopmask, 150)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            289,
+            289
+          ],
+          "snippet": "out.sort(key=lambda r: -r[0])"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            293,
+            308
+          ],
+          "snippet": "if seg.size and int(seg.sum()) > max_frac * ln:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            502,
+            505
+          ],
+          "snippet": "m.set_mixture([(c3c, c6c)], c3b, c6b)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            937,
+            939
+          ],
+          "snippet": "model = bootstrap_model(contigs, stopmask, c3b, c6b)"
+        }
+      ]
+    },
+    {
+      "id": "candidates",
+      "title": "Enumerate candidate genes",
+      "detail": "Scan six frames for ATG/GTG/TTG to the next stop or ambiguity; include open ends and start-free 5′ edges.",
+      "methods": [
+        "candidate_generation/orf_enumeration/six_frame_orf_scan",
+        "candidate_generation/sequence_edges/partial_genes_at_sequence_edges"
+      ],
+      "condition": null,
+      "drops": "contigs <92 nt; candidates <90 nt",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            573,
+            588
+          ],
+          "snippet": "sk = np.flatnonzero((cf == ATG) | (cf == GTG) | (cf == TTG))"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            246,
+            247
+          ],
+          "snippet": "return np.flatnonzero(stopmask[np.maximum(cf, 0)] | (cf < 0))"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            574,
+            576
+          ],
+          "snippet": "if ct.cod(s).size < MIN_GENE_NT:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            589,
+            597
+          ],
+          "snippet": "keep = (p_end - p_start + 1) >= MIN_GENE_NT"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            601,
+            605
+          ],
+          "snippet": "sk = np.append(sk, 0)"
+        }
+      ]
+    },
+    {
+      "id": "coding",
+      "title": "Score coding sequences",
+      "detail": "Sum smoothed dicodon log-odds minus 0.03 per valid pair; choose the best sum plus log component weight.",
+      "methods": [
+        "coding_model/word_statistics/in_frame_word_log_odds"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            166,
+            175
+          ],
+          "snippet": "return (lo3[:, None] + np.log(cc) - np.log(cb)).reshape(NHEX)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            205,
+            217
+          ],
+          "snippet": "pri.append(np.log(max(w, 1e-6)) - P.MIXPEN)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            215,
+            217
+          ],
+          "snippet": "self.Ls = (self.L - np.float32(P.LAM))"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            234,
+            242
+          ],
+          "snippet": "np.cumsum(sc, axis=1, out=cum[:, 1:])"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            606,
+            608
+          ],
+          "snippet": "cmat = cum[:, kE] - cum[:, sk] + prior"
+        }
+      ]
+    },
+    {
+      "id": "start_types",
+      "title": "Weight start codons",
+      "detail": "Add ATG/GTG/TTG log weights relative to the most frequent start; use zero below 40 starts.",
+      "methods": [
+        "translation_initiation/start_codon_model/start_codon_type_weights"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            610,
+            611
+          ],
+          "snippet": "tot[:nreg] += (model.stype[cf[sk[:nreg]]]"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            555,
+            564
+          ],
+          "snippet": "vals = {c: float(np.log((stc[c] + 5.0) / (tots + 15.0))) for c in START_CODONS}"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            555,
+            564
+          ],
+          "snippet": "st[c] = vals[c] - mx"
+        }
+      ]
+    },
+    {
+      "id": "upstream",
+      "title": "Score upstream motifs",
+      "detail": "Add a 24-nt upstream log-odds matrix score; use zero below 80 training starts.",
+      "methods": [
+        "translation_initiation/upstream_motif_models/upstream_region_weight_matrix"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            610,
+            611
+          ],
+          "snippet": "+ upstream_scores(ct, s, p_start[:nreg], model.pwm))"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            516,
+            520
+          ],
+          "snippet": "out += np.where(ok, pwm[j][b], 0.0)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            549,
+            554
+          ],
+          "snippet": "p = (cnt[j] + 6.0 * bgnt) / (tot + 6.0)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            549,
+            554
+          ],
+          "snippet": "m[j, :4] = np.log(p) - np.log(bgnt)"
+        }
+      ]
+    },
+    {
+      "id": "starts",
+      "title": "Adjust length and pick starts",
+      "detail": "Subtract 0.8√codons (0.3 for small inputs); 5′ edges use −2 instead. Keep the top start per end.",
+      "methods": [
+        "coding_model/orf_length_statistics/orf_length_distribution"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            612,
+            623
+          ],
+          "snippet": "tot[nreg] += P.OPEN5"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            619,
+            623
+          ],
+          "snippet": "pen = P.SQPEN * np.sqrt(np.maximum(1, kE - sk + 1))"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            619,
+            623
+          ],
+          "snippet": "pen[nreg] = 0.0"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            623,
+            626
+          ],
+          "snippet": "best = group_argmax(kE.astype(np.int64), tot)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            923,
+            928
+          ],
+          "snippet": "P.SQPEN = min(P.SQPEN, 0.3)"
+        }
+      ]
+    },
+    {
+      "id": "chain",
+      "title": "Select a gene chain",
+      "detail": "Dynamic programming maximises score minus 3 per gene; allow ≤90 nt overlap with a 0.06-per-base cost.",
+      "methods": [
+        "gene_selection/global_optimisation/orf_chain_dynamic_programming",
+        "gene_selection/neighbour_terms/adjacent_gene_spacing_terms"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            658,
+            665
+          ],
+          "snippet": "w_all = cand[\"score\"] - P.T0_SCORE"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            674,
+            688
+          ],
+          "snippet": "j1a = np.searchsorted(right, left + (maxov - 1), side=\"right\")"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            683,
+            688
+          ],
+          "snippet": "v = dp[j] - ovp * (rt[j] - li + 1)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            688,
+            701
+          ],
+          "snippet": "dp[i] = wt[i] + best"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            767,
+            770
+          ],
+          "snippet": "sel = select_genes(cand)"
+        }
+      ]
+    },
+    {
+      "id": "refit",
+      "title": "Refit coding and start models",
+      "detail": "Fit coding/start models; first use weighted codon k-means (1–3 groups), then winning-model assignments.",
+      "methods": [
+        "model_training/self_training_on_input/iterative_reestimation"
+      ],
+      "condition": "If ≥25 genes; refit due",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            944,
+            953
+          ],
+          "snippet": "if len(regions) < 25:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            949,
+            953
+          ],
+          "snippet": "model = mixture_from_regions(contigs, regions, c3b, c6b, k, bgnt, starts)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            949,
+            953
+          ],
+          "snippet": "model = refit_mixture(contigs, regions, c3b, c6b, model.k, bgnt, starts)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            821,
+            850
+          ],
+          "snippet": "V = np.sqrt(X / np.maximum(tot, 1.0))"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            847,
+            850
+          ],
+          "snippet": "cent[j] = (V[m] * w[m, None]).sum(0) / w[m].sum()"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            854,
+            872
+          ],
+          "snippet": "k = max(1, min(k, len(regions) // 18))"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            877,
+            889
+          ],
+          "snippet": "sub = [r for r in regions if r[0] == j]"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            888,
+            890
+          ],
+          "snippet": "nm.stype, nm.pwm = train_start_model(contigs, starts, bgnt)"
+        }
+      ]
+    },
+    {
+      "id": "gaps",
+      "title": "Fill uncovered gaps",
+      "detail": "Greedy fill: score >−20, free ≥150 nt/45 % of gap (small: −30, 120 nt, 30 %); overlap ≤90 nt/35 %.",
+      "methods": [
+        "gene_selection/local_selection/greedy_overlap_resolution"
+      ],
+      "condition": "If third refit done",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            947,
+            953
+          ],
+          "snippet": "res = predict(contigs, model, stopmask, fill=(it == P.ITERS - 1))"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            768,
+            769
+          ],
+          "snippet": "sel = fill_gaps(ct, cand, sel)"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            721,
+            725
+          ],
+          "snippet": "pool = pool[np.argsort(-score[pool], kind=\"stable\")]"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            738,
+            751
+          ],
+          "snippet": "if ov > P.MAXOV or ov > 0.35 * ln:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            738,
+            751
+          ],
+          "snippet": "if free < P.FILL_FRAC * gap:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            923,
+            928
+          ],
+          "snippet": "P.FILL_FRAC = min(P.FILL_FRAC, 0.30)"
+        }
+      ]
+    },
+    {
+      "id": "emit",
+      "title": "Filter and write genes",
+      "detail": "Write selected CDS rows in coordinate order as GFF3; omit open or ambiguous 3′ ends.",
+      "methods": [],
+      "condition": null,
+      "drops": "open 3′ ends",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            627,
+            631
+          ],
+          "snippet": "emit[sel] = cf[kE[sel]] >= 0"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            973,
+            980
+          ],
+          "snippet": "for k in np.argsort(left, kind=\"stable\"):"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            974,
+            975
+          ],
+          "snippet": "if not emit[k]:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            977,
+            980
+          ],
+          "snippet": "buf.append(\"%s\\torfsleuth\\tCDS\\t%d\\t%d\\t%.1f\\t%s\\t0\\tID=%s_%d\\n\""
+        }
+      ]
+    },
+    {
+      "id": "fallback",
+      "title": "Call fallback genes",
+      "detail": "Use TAA/TAG/TGA spans ≥150 nt, earliest starts, then longest-first selection with ≤30 nt overlap; write GFF3.",
+      "methods": [],
+      "condition": "If run fails or has no CDS",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "genecaller.py",
+          "lines": [
+            1057,
+            1066
+          ],
+          "snippet": "fallback(argv[1], argv[2])"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            1067,
+            1070
+          ],
+          "snippet": "if not has_rows(argv[2]):"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            990,
+            994
+          ],
+          "snippet": "stopmask = make_stopmask([TAA, TAG, TGA])"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            1011,
+            1019
+          ],
+          "snippet": "if (e - sk + 1) * 3 < 150:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            1013,
+            1017
+          ],
+          "snippet": "sk = b + int(w[0])"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            1026,
+            1033
+          ],
+          "snippet": "if int(occ[left - 1:right].sum()) > 30:"
+        },
+        {
+          "file": "genecaller.py",
+          "lines": [
+            1034,
+            1037
+          ],
+          "snippet": "fh.write(\"%s\\torfsleuth\\tCDS\\t%d\\t%d\\t0.0\\t%s\\t0\\tID=f_%d\\n\""
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "background"
+    ],
+    [
+      "stops"
+    ],
+    [
+      "bootstrap"
+    ],
+    [
+      "candidates"
+    ],
+    [
+      "coding"
+    ],
+    [
+      "start_types",
+      "upstream"
+    ],
+    [
+      "starts"
+    ],
+    [
+      "chain"
+    ],
+    [
+      "refit"
+    ],
+    [
+      "gaps"
+    ],
+    [
+      "emit"
+    ],
+    [
+      "fallback"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 3,
+      "last_row": 8,
+      "label": "Up to 4 calls; refit between calls"
+    }
+  ],
+  "bypass": [],
+  "outputs": [
+    {
+      "id": "genes",
+      "label": "Predicted CDS",
+      "format": "GFF3"
+    }
+  ]
+}
